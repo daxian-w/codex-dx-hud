@@ -119,7 +119,7 @@
 ## 构建与发布
 
 ```powershell
-git clone https://github.com/daxian-w/codex-huds.git
+git clone https://github.com/daxian-w/codex-dx-hud.git
 cd codex-usage-monitor
 .\scripts\verify.ps1
 .\scripts\build.ps1 -Package
