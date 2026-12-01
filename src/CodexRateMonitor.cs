@@ -21,6 +21,19 @@ namespace CodexRateMonitorNative
         [STAThread]
         private static void Main(string[] args)
         {
+            DiagnosticLog.RegisterLifecycle();
+            try { Run(args); }
+            catch (Exception error)
+            {
+                Environment.ExitCode = 1;
+                DiagnosticLog.SetExitReason("main-exception");
+                DiagnosticLog.WriteException("main-exception", error, "fatal=true");
+                throw;
+            }
+        }
+
+        private static void Run(string[] args)
+        {
             if (UpdateInstaller.TryHandleCommandLine(args))
                 return;
 
@@ -132,7 +145,7 @@ namespace CodexRateMonitorNative
             DiagnosticLog.Configure(
                 settings.DiagnosticsEnabled,
                 settings.DiagnosticRetentionDays);
-            DiagnosticLog.Write("monitor-start", "version=" + BuildVersion.Value);
+            DiagnosticLog.Write("monitor-start", "version=" + BuildVersion.Value + " pid=" + Process.GetCurrentProcess().Id);
             I18n.SetLanguage(settings.Language);
             overlay = new OverlayForm(settings);
             overlay.DesktopLayoutChanged += OnDesktopLayoutChanged;
@@ -257,8 +270,8 @@ namespace CodexRateMonitorNative
             }
             menu.Items.Add(sizes);
             var skins = new ToolStripMenuItem(I18n.T("OrbSkin"));
-            string[] skinIds = { "cream", "glacier", "lavender" };
-            string[] skinNames = { "OrbSkinCream", "OrbSkinGlacier", "OrbSkinLavender" };
+            string[] skinIds = { "cream", "glacier", "lavender", "mist" };
+            string[] skinNames = { "OrbSkinCream", "OrbSkinGlacier", "OrbSkinLavender", "OrbSkinMist" };
             for (int i = 0; i < skinIds.Length; i++)
             {
                 string skin = skinIds[i];
@@ -280,7 +293,7 @@ namespace CodexRateMonitorNative
             startupItem.Click += delegate { ToggleStartup(); };
             menu.Items.Add(startupItem);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(I18n.T("Exit"), null, delegate { ExitMonitor(); });
+            menu.Items.Add(I18n.T("Exit"), null, delegate { ExitMonitor("tray-menu"); });
             return menu;
         }
 
@@ -978,7 +991,7 @@ namespace CodexRateMonitorNative
                         {
                             form.SetBusy(I18n.T("UpdateInstalling"));
                             UpdateInstaller.LaunchHelper(prepared, info.Version);
-                            ExitMonitor();
+                            ExitMonitor("update-install");
                         }
                         catch (Exception ex)
                         {
@@ -1217,13 +1230,14 @@ namespace CodexRateMonitorNative
             }
         }
 
-        private void ExitMonitor()
+        private void ExitMonitor(string reason)
         {
+            DiagnosticLog.SetExitReason(reason);
             Dispose();
             ExitThread();
         }
         public void RequestSettings() { Ui(ShowAppearanceSettings); }
-        public void RequestDevelopmentExit() { Ui(ExitMonitor); }
+        public void RequestDevelopmentExit() { Ui(delegate { ExitMonitor("development-signal"); }); }
 
         protected override void ExitThreadCore()
         {
@@ -2051,7 +2065,15 @@ namespace CodexRateMonitorNative
             {
                 if (startedGeneration == Generation)
                     IsInitialized = false;
-                DiagnosticLog.Write("app-server-output-ended", null);
+                string exitDetails = "generation=" + startedGeneration;
+                try
+                {
+                    exitDetails += " pid=" + current.Id + " exited=" + current.HasExited;
+                    if (current.HasExited) exitDetails += " code=" + current.ExitCode +
+                        " hex=0x" + unchecked((uint)current.ExitCode).ToString("X8");
+                }
+                catch (Exception error) { exitDetails += " probe=" + error.GetType().Name; }
+                DiagnosticLog.Write("app-server-output-ended", exitDetails);
             }
         }
 
@@ -2701,6 +2723,11 @@ namespace CodexRateMonitorNative
             if (!string.IsNullOrEmpty(bundled))
                 yield return DirectExecutable(bundled);
 
+            // Current Codex Desktop installs versioned CLI binaries outside
+            // its application executable directory and outside PATH.
+            foreach (string installed in FindVersionedDesktopExecutables())
+                yield return DirectExecutable(installed);
+
             foreach (string directory in CandidatePathDirectories())
             {
                 string native = FindNativeUnderNpmDirectory(directory);
@@ -2722,6 +2749,25 @@ namespace CodexRateMonitorNative
                 string script = Path.Combine(directory, "codex.ps1");
                 if (File.Exists(script))
                     yield return PowerShellWrapper(script);
+            }
+        }
+
+        private static IEnumerable<string> FindVersionedDesktopExecutables()
+        {
+            string root = Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData), "OpenAI", "Codex", "bin");
+            string[] directories;
+            try
+            {
+                directories = Directory.GetDirectories(root)
+                    .OrderByDescending(Directory.GetLastWriteTimeUtc).ToArray();
+            }
+            catch (IOException) { yield break; }
+            catch (UnauthorizedAccessException) { yield break; }
+            foreach (string directory in directories)
+            {
+                string executable = Path.Combine(directory, "codex.exe");
+                if (File.Exists(executable)) yield return executable;
             }
         }
 

@@ -137,11 +137,11 @@ internal static class OrbUiRegression
                 var group = (GroupBox)Field(form, "orbGroup");
                 var size = (ComboBox)Field(form, "orbSize");
                 var skin = (ComboBox)Field(form, "orbSkin");
-                Check(skin.Items.Count == 3 && skin.SelectedIndex == 0, "Skin choices/default missing");
-                for (int choice = 0; choice < 3; choice++)
+                Check(skin.Items.Count == 4 && skin.SelectedIndex == 0, "Skin choices/default missing");
+                for (int choice = 0; choice < 4; choice++)
                 {
                     skin.SelectedIndex = choice;
-                    Check((string)Get(Get(Field(form, "working"), "Orb"), "Skin") == new[] { "cream", "glacier", "lavender" }[choice], "Skin preview editing copy not updated");
+                    Check((string)Get(Get(Field(form, "working"), "Orb"), "Skin") == new[] { "cream", "glacier", "lavender", "mist" }[choice], "Skin preview editing copy not updated");
                 }
                 Check(group.Visible, "Orb settings group is hidden: " + language + "/" + dpi);
                 Check(!((GroupBox)Field(form, "stripColorsGroup")).Visible, "Strip-only colors incorrectly presented as orb colors");
@@ -186,7 +186,7 @@ internal static class OrbUiRegression
                 Descendants(form).OfType<Button>().Single(b => b.Text == saveText).PerformClick();
                 Check(saves == 1 && cancels == 0, "Save committed/cancelled incorrectly");
                 Check((string)Get(Get(saved, "Orb"), "SizePreset") == "large", "Save lost chosen size");
-                Check((string)Get(Get(saved, "Orb"), "Skin") == "lavender", "Save lost chosen skin");
+                Check((string)Get(Get(saved, "Orb"), "Skin") == "mist", "Save lost chosen skin");
                 Check(!(bool)Get(Get(saved, "Orb"), "ExpandOnHover") && (int)Get(Get(saved, "Orb"), "ExpandDelayMs") == 300,
                     "Save lost orb behavior settings");
             }

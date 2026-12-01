@@ -157,7 +157,7 @@ internal static class OrbRegression
         object orb = Get(settings, "Orb");
         Check((string)Get(orb, "SizePreset") == "compact", "Default size is not compact");
         Check((string)Get(orb, "Skin") == "cream", "Legacy settings did not keep cream skin");
-        foreach (string skin in new[] { "cream", "glacier", "lavender", "invalid" })
+        foreach (string skin in new[] { "cream", "glacier", "lavender", "mist", "invalid" })
         {
             object parsed = Parse("{\"Orb\":{\"Skin\":\"" + skin + "\"}}");
             Check((string)Get(Get(parsed, "Orb"), "Skin") == (skin == "invalid" ? "cream" : skin), "Skin parsing/fallback failed");
@@ -186,11 +186,11 @@ internal static class OrbRegression
         Call(settings, "SaveTo", runtime);
         string previous = File.ReadAllText(runtime);
         Set(orb, "SizePreset", "large");
-        Set(orb, "Skin", "lavender");
+        Set(orb, "Skin", "mist");
         Call(settings, "SaveTo", runtime);
         Check(File.ReadAllText(runtime + ".bak") == previous, "Previous settings backup missing");
         Check((string)Get(Get(Parse(File.ReadAllText(runtime)), "Orb"), "SizePreset") == "large", "Save/reload lost preset");
-        Check((string)Get(Get(Parse(File.ReadAllText(runtime)), "Orb"), "Skin") == "lavender", "Save/reload lost skin");
+        Check((string)Get(Get(Parse(File.ReadAllText(runtime)), "Orb"), "Skin") == "mist", "Save/reload lost skin");
         Set(orb, "Skin", "cream");
         string beforeFailure = File.ReadAllText(runtime);
         bool failed = false;
@@ -260,12 +260,12 @@ internal static class OrbRegression
         try
         {
             Set(primary, "UsedPercent", 46d);
-            foreach (string skin in new[] { "cream", "glacier", "lavender" })
+            foreach (string skin in new[] { "cream", "glacier", "lavender", "mist" })
             foreach (float scale in new[] { 0.5f, 0.75f, 1f, 2f })
             {
                 Set(orb, "Skin", skin);
-                Color start = skin == "glacier" ? Color.FromArgb(58, 190, 217) : skin == "lavender" ? Color.FromArgb(161, 121, 227) : Color.FromArgb(255, 154, 98);
-                Color end = skin == "glacier" ? Color.FromArgb(100, 139, 237) : skin == "lavender" ? Color.FromArgb(230, 143, 191) : Color.FromArgb(181, 122, 230);
+                Color start = skin == "glacier" ? Color.FromArgb(58, 190, 217) : skin == "lavender" ? Color.FromArgb(161, 121, 227) : skin == "mist" ? Color.FromArgb(106, 153, 204) : Color.FromArgb(255, 154, 98);
+                Color end = skin == "glacier" ? Color.FromArgb(100, 139, 237) : skin == "lavender" ? Color.FromArgb(230, 143, 191) : skin == "mist" ? Color.FromArgb(91, 138, 193) : Color.FromArgb(181, 122, 230);
                 using (Bitmap bitmap = (Bitmap)Call(renderer, "CreateBitmap", settings, quota, credits, task, "live", "live", false, scale))
                 {
                     foreach (double t in new[] { 0.1, 0.5, 0.9 })
@@ -287,7 +287,7 @@ internal static class OrbRegression
             foreach (bool expanded in new[] { false, true })
             {
                 var colors = new HashSet<int>();
-                foreach (string skin in new[] { "cream", "glacier", "lavender" })
+                foreach (string skin in new[] { "cream", "glacier", "lavender", "mist" })
                 {
                     Set(orb, "Skin", skin);
                     Set(settings, "Language", "zh-CN");

@@ -39,7 +39,7 @@ namespace CodexRateMonitorNative
 
         public void Normalize()
         {
-            if (Skin != "cream" && Skin != "glacier" && Skin != "lavender") Skin = "cream";
+            if (Skin != "cream" && Skin != "glacier" && Skin != "lavender" && Skin != "mist") Skin = "cream";
             if (SizePreset != "tiny" && SizePreset != "small" && SizePreset != "mini" && SizePreset != "compact" && SizePreset != "standard" &&
                 SizePreset != "large" && SizePreset != "extraLarge") SizePreset = "compact";
             ExpandDelayMs = Math.Max(0, Math.Min(1000, ExpandDelayMs));

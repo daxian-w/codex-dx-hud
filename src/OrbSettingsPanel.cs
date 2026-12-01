@@ -10,7 +10,7 @@ namespace CodexRateMonitorNative
         private GroupBox orbGroup;
         private ComboBox orbSize;
         private ComboBox orbSkin;
-        private static readonly string[] OrbSkins = { "cream", "glacier", "lavender" };
+        private static readonly string[] OrbSkins = { "cream", "glacier", "lavender", "mist" };
         private CheckBox orbHover, orbAnimation, orbTasks, orbExpandedPreview;
         private NumericUpDown orbExpandDelay, orbCollapseDelay, orbDuration, orbGlass, orbGlow, orbRadius;
         private static readonly string[] OrbPresets = { "tiny", "small", "mini", "compact", "standard", "large", "extraLarge" };
@@ -42,7 +42,7 @@ namespace CodexRateMonitorNative
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             for (int i = 0; i < 6; i++) fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             orbSkin = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 178 };
-            foreach (string key in new[] { "OrbSkinCream", "OrbSkinGlacier", "OrbSkinLavender" })
+            foreach (string key in new[] { "OrbSkinCream", "OrbSkinGlacier", "OrbSkinLavender", "OrbSkinMist" })
                 orbSkin.Items.Add(I18n.T(key));
             orbSkin.SelectedIndexChanged += ControlChanged;
             orbSize = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 178 };

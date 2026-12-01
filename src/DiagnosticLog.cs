@@ -3,6 +3,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 
 namespace CodexRateMonitorNative
 {
@@ -18,6 +21,51 @@ namespace CodexRateMonitorNative
             "CodexRateMonitor", "logs"), MaximumBytes, 2 * 1024 * 1024);
 
         public static string DirectoryPath { get { return store.DirectoryPath; } }
+        private static string exitReason = "unspecified";
+        public static void SetExitReason(string reason)
+        {
+            exitReason = reason;
+            Write("exit-requested", "reason=" + reason);
+        }
+        public static void RegisterLifecycle()
+        {
+            // Keep WinForms exceptions fatal so they reach Main and the CLR;
+            // logging must not silently resume a damaged UI thread.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+            { WriteException("unhandled-exception", e.ExceptionObject as Exception, "terminating=" + e.IsTerminating); };
+            TaskScheduler.UnobservedTaskException += delegate(object sender, UnobservedTaskExceptionEventArgs e)
+            { WriteException("unobserved-task-exception", e.Exception, "observed=" + e.Observed); };
+            Microsoft.Win32.SystemEvents.SessionEnding += delegate(object sender, Microsoft.Win32.SessionEndingEventArgs e)
+            { Write("session-ending", "reason=" + e.Reason); };
+            Application.ApplicationExit += delegate { Write("application-exit", "reason=" + exitReason); };
+            AppDomain.CurrentDomain.ProcessExit += delegate
+            {
+                Write("process-exit", "pid=" + Process.GetCurrentProcess().Id + " reason=" + exitReason +
+                    " code=" + Environment.ExitCode + " hex=0x" + unchecked((uint)Environment.ExitCode).ToString("X8"));
+            };
+        }
+        public static void WriteException(string eventName, Exception error, string details)
+        {
+            // Exception messages and source paths may contain credentials or
+            // local content. Record types, HRESULT and method names only.
+            try
+            {
+                for (int depth = 0; error != null && depth < 4; depth++, error = error.InnerException)
+                {
+                    var trace = new StackTrace(error, false);
+                    var frames = trace.GetFrames() ?? new StackFrame[0];
+                    string methods = string.Join(" <- ", frames.Take(12).Select(delegate(StackFrame frame)
+                    {
+                        var method = frame.GetMethod();
+                        return method == null ? "unknown" : (method.DeclaringType == null ? "" : method.DeclaringType.FullName + ".") + method.Name;
+                    }).ToArray());
+                    Write(eventName, details + " depth=" + depth + " type=" + error.GetType().FullName +
+                        " hresult=0x" + unchecked((uint)error.HResult).ToString("X8") + " methods=" + methods);
+                }
+            }
+            catch { }
+        }
         public static void Configure(bool isEnabled, int days)
         {
             lock (Sync)
@@ -34,7 +82,8 @@ namespace CodexRateMonitorNative
             lock (Sync)
             {
                 if (!enabled) return;
-                try { store.TryAppend(DateTime.UtcNow, retentionDays, eventName, details); }
+                try { store.TryAppend(DateTime.UtcNow, retentionDays, eventName,
+                    "pid=" + Process.GetCurrentProcess().Id + " " + details); }
                 catch { /* Diagnostics must not interrupt monitoring. */ }
             }
         }

@@ -42,6 +42,19 @@ namespace CodexRateMonitorNative
                     palette.Start = Color.FromArgb(161, 121, 227);
                     palette.End = Color.FromArgb(230, 143, 191);
                 }
+                else if (skin == "mist")
+                {
+                    // Reference-matched mist glass: near-white surfaces with a
+                    // restrained steel-blue accent and warm neutral tracks.
+                    palette.Background = Color.FromArgb(237, 240, 243);
+                    palette.Highlight = Color.FromArgb(255, 255, 254);
+                    palette.Inner = Color.FromArgb(247, 249, 250);
+                    palette.PrimaryCard = Color.FromArgb(241, 248, 250);
+                    palette.SecondaryCard = Color.FromArgb(247, 249, 250);
+                    palette.CreditsCard = Color.FromArgb(249, 247, 242);
+                    palette.Start = Color.FromArgb(106, 153, 204);
+                    palette.End = Color.FromArgb(91, 138, 193);
+                }
                 return palette;
             }
         }
